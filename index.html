@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Happy Birthday — Magical Card</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&family=Kalam:wght@300;400;700&family=Dancing+Script:wght@400;700&family=Pacifico&family=Comfortaa:wght@300;400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --timer-duration: 10;
+        --neon-pink: #ff69b4;
+        --neon-purple: #da70d6;
+        --neon-blue: #87ceeb;
+        --neon-yellow: #ffd700;
+        --neon-green: #98fb98;
+        --neon-cyan: #40e0d0;
+        --neon-orange: #ffa500;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        width: 100%;
+      }
+      body {
+        height: 100vh;
+        overflow: hidden;
+        background: #000; /* BLACK BACKGROUND */
+        font-family: "Comfortaa", cursive;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Timer screen */
+      .timer-screen {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        z-index: 1000;
+      }
+      .timer-display {
+        font-family: "Fredoka One";
+        font-size: clamp(5rem, 14vw, 8rem);
+        color: #fff;
+        text-shadow: 0 0 40px var(--neon-pink), 0 0 80px var(--neon-purple);
+        animation: timerPulse 1s linear infinite;
+      }
+      @keyframes timerPulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.06);
+        }
+      }
+      .timer-message {
+        font-family: "Dancing Script";
+        color: var(--neon-cyan);
+        margin-top: 20px;
+        font-size: clamp(1.2rem, 3.5vw, 2rem);
+        text-align: center;
+        padding: 0 20px;
+      }
+
+      /* Birthday Reveal area - CENTERED */
+      .birthday-reveal {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        z-index: 900;
+      }
+      .birthday-reveal.active {
+        display: flex;
+      }
+      .birthday-text {
+        font-family: "Fredoka One";
+        font-size: clamp(3rem, 10vw, 7rem);
+        color: #fff;
+        text-align: center;
+        padding: 0 20px;
+        text-shadow: 0 0 40px var(--neon-pink), 0 0 80px var(--neon-purple),
+          0 0 120px var(--neon-blue);
+        opacity: 0;
+        transform: scale(0.8);
+        animation: birthdayIn 700ms cubic-bezier(0.12, 0.9, 0.18, 1) forwards;
+      }
+      @keyframes birthdayIn {
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .reveal-button {
+        margin-top: 30px;
+        padding: 14px 28px;
+        border-radius: 50px;
+        border: 0;
+        cursor: pointer;
+        font-family: "Fredoka One";
+        font-size: 1.1rem;
+        background: linear-gradient(145deg, #ff69b4, #da70d6);
+        color: #fff;
+        box-shadow: 0 18px 50px rgba(255, 105, 180, 0.5);
+        outline: none;
+        transition: transform 0.2s;
+      }
+      .reveal-button:hover {
+        transform: scale(1.05);
+      }
+      .reveal-button:active {
+        transform: scale(0.98);
+      }
+
+      /* Canvas overlay for fireworks */
+      #fireworksCanvas {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 898;
+        display: block;
+      }
+
+      /* Card container */
+      .card-container {
+        position: fixed;
+        inset: 0;
+        display: none;
+        z-index: 800;
+        overflow: hidden;
+      }
+      .card-container.active {
+        display: block;
+        cursor: default;
+      }
+
+      /* Papers - improved */
+      .paper {
+        position: absolute;
+        padding: clamp(16px, 3.8vw, 28px);
+        border-radius: 20px;
+        backdrop-filter: blur(16px) saturate(160%);
+        -webkit-backdrop-filter: blur(16px);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+        transform: translate3d(0, 0, 0) rotateZ(-2deg);
+        transition: box-shadow 0.22s;
+        min-width: 260px;
+        touch-action: none;
+        will-change: transform;
+        z-index: 10;
+        cursor: grab;
+      }
+      .paper:hover {
+        box-shadow: 0 28px 70px rgba(255, 105, 180, 0.4);
+      }
+      .paper:active {
+        cursor: grabbing;
+      }
+      .paper.birthday-main {
+        background: linear-gradient(
+          135deg,
+          rgba(255, 105, 180, 0.22),
+          rgba(218, 112, 214, 0.16)
+        );
+      }
+      .paper.birthday-cake {
+        background: linear-gradient(
+          135deg,
+          rgba(255, 215, 0, 0.18),
+          rgba(255, 165, 0, 0.12)
+        );
+      }
+      .paper.birthday-wishes {
+        background: linear-gradient(
+          135deg,
+          rgba(32, 178, 170, 0.18),
+          rgba(64, 224, 208, 0.12)
+        );
+      }
+      .paper.birthday-special {
+        background: linear-gradient(
+          135deg,
+          rgba(147, 112, 219, 0.18),
+          rgba(186, 85, 211, 0.12)
+        );
+      }
+      .paper.instruction {
+        background: rgba(255, 255, 255, 0.12);
+        border: 2px dashed rgba(255, 105, 180, 0.4);
+      }
+
+      p {
+        font-family: "Comfortaa";
+        color: #fff;
+        font-size: clamp(0.95rem, 2.5vw, 1.2rem);
+        line-height: 1.55;
+        margin-bottom: 8px;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+      }
+      .title {
+        font-family: "Fredoka One";
+        font-size: clamp(1.8rem, 4.2vw, 3rem);
+      }
+      .subtitle {
+        font-family: "Dancing Script";
+        font-size: clamp(1.3rem, 3vw, 1.9rem);
+        font-weight: 700;
+      }
+      .handwriting {
+        font-family: "Pacifico";
+      }
+      .emoji {
+        display: inline-block;
+        margin: 0 6px;
+        animation: emojiFloat 3s ease-in-out infinite;
+      }
+      @keyframes emojiFloat {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-6px);
+        }
+      }
+
+      /* Accessibility: reduced motion */
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      /* Responsive adjustments */
+      @media (max-width: 768px) {
+        .paper {
+          min-width: 240px;
+          padding: 14px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- AUDIO ELEMENT FOR MP3 FIREWORKS SOUND -->
+    <!-- IMPORTANT: Replace 'fireworks.mp3' with your actual MP3 file path -->
+    <audio id="fireworksSound" preload="auto">
+      <source src="fireworks.mp3" type="audio/mpeg" />
+      <!-- You can also add other formats for better compatibility -->
+      <source src="fireworks.ogg" type="audio/ogg" />
+    </audio>
+
+    <!-- Timer -->
+    <div class="timer-screen" id="timerScreen">
+      <div class="timer-display" id="timerDisplay">10</div>
+      <div class="timer-message">Get ready for something magical...</div>
+    </div>
+
+    <!-- Birthday reveal - properly centered -->
+    <div class="birthday-reveal" id="birthdayReveal" aria-hidden="true">
+      <canvas id="fireworksCanvas"></canvas>
+      <div class="birthday-text" id="birthdayText">🎉 HAPPY BIRTHDAY! 🎂</div>
+      <button class="reveal-button" id="revealButton">
+        🎁 Open Birthday Card 🎁
+      </button>
+    </div>
+
+    <!-- Cards -->
+    <div class="card-container" id="cardContainer" aria-hidden="true">
+      <div class="paper birthday-main" style="top: 18%; left: 34%">
+        <p class="title">🎉 HAPPY BIRTHDAY! 🎉</p>
+        <p class="subtitle">Today is absolutely magical!</p>
+        <p>
+          May your special day sparkle with wonder and joy!
+          <span class="emoji">✨</span>
+        </p>
+      </div>
+
+      <div class="paper birthday-cake" style="top: 8%; left: 6%">
+        <p class="subtitle handwriting">Make a Beautiful Wish!</p>
+        <p>Close your eyes and dream big! <span class="emoji">🕯️</span></p>
+        <p>
+          Watch your wishes bloom like flowers! <span class="emoji">🌸</span>
+        </p>
+      </div>
+
+      <div class="paper birthday-wishes" style="bottom: 14%; right: 8%">
+        <p class="subtitle">Magical Birthday Wishes</p>
+        <p>You shine brighter than any star! <span class="emoji">⭐</span></p>
+        <p>May laughter dance in your heart <span class="emoji">💃</span></p>
+      </div>
+
+      <div class="paper birthday-special" style="top: 55%; left: 8%">
+        <p class="subtitle handwriting">You're Wonderful!</p>
+        <p>Today we celebrate YOU! <span class="emoji">🦋</span></p>
+        <p>Your smile lights up the universe <span class="emoji">🌟</span></p>
+      </div>
+
+      <div
+        class="paper instruction"
+        style="bottom: 5%; left: 50%; transform: translateX(-50%)"
+      >
+        <p><span class="emoji">✨</span> Drag these magical cards around!</p>
+      </div>
+    </div>
+
+    <script>
+      /* ======================
+   Config & State
+   ====================== */
+      const TIMER_DURATION = 10;
+      let timerValue = TIMER_DURATION;
+      let isCardVisible = false;
+      let fireworksRunning = false;
+
+      // Get audio element
+      const fireworksAudio = document.getElementById("fireworksSound");
+
+      /* ======================
+   Canvas Fireworks System
+   ====================== */
+      const canvas = document.getElementById("fireworksCanvas");
+      const ctx = canvas.getContext("2d");
+      let W = (canvas.width = innerWidth);
+      let H = (canvas.height = innerHeight);
+      window.addEventListener("resize", () => {
+        W = canvas.width = innerWidth;
+        H = canvas.height = innerHeight;
+      });
+
+      class Particle {
+        constructor() {
+          this.reset();
+        }
+        reset() {
+          this.x = 0;
+          this.y = 0;
+          this.vx = 0;
+          this.vy = 0;
+          this.life = 0;
+          this.ttl = 0;
+          this.size = 2;
+          this.color = "#fff";
+          this.alive = false;
+        }
+      }
+
+      const POOL = [];
+      for (let i = 0; i < 600; i++) POOL.push(new Particle());
+      let activeParticles = [];
+
+      function spawnExplosion(x, y, color, count = 90) {
+        for (let i = 0; i < count; i++) {
+          const p = POOL.pop();
+          if (!p) break;
+          p.alive = true;
+          p.x = x;
+          p.y = y;
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 4 + 2;
+          p.vx = Math.cos(angle) * speed;
+          p.vy = Math.sin(angle) * speed;
+          p.ttl = 60 + Math.random() * 40;
+          p.life = 0;
+          p.size = 1 + Math.random() * 2.5;
+          p.color = color;
+          activeParticles.push(p);
+        }
+      }
+
+      class Rocket {
+        constructor(x, targetY, color) {
+          this.x = x;
+          this.y = H + 20;
+          this.vx = (Math.random() - 0.5) * 1.2;
+          this.vy = -6 - Math.random() * 3;
+          this.targetY = targetY;
+          this.color = color;
+          this.alive = true;
+        }
+        step() {
+          this.vy += 0.12;
+          this.x += this.vx;
+          this.y += this.vy;
+          if (this.y <= this.targetY || this.vy > -1) {
+            spawnExplosion(
+              this.x,
+              this.y,
+              this.color,
+              80 + Math.floor(Math.random() * 40)
+            );
+            this.alive = false;
+          }
+        }
+      }
+
+      let rockets = [];
+
+      function launchRandomFirework() {
+        const x = 80 + Math.random() * (W - 160);
+        const targetY = H * 0.2 + Math.random() * H * 0.5;
+        const colors = [
+          "#ff69b4",
+          "#da70d6",
+          "#87ceeb",
+          "#ffd700",
+          "#98fb98",
+          "#ffa500",
+          "#40e0d0",
+          "#e6e6fa",
+        ];
+        rockets.push(
+          new Rocket(
+            x,
+            targetY,
+            colors[Math.floor(Math.random() * colors.length)]
+          )
+        );
+      }
+
+      function updateAndRender() {
+        ctx.clearRect(0, 0, W, H);
+
+        // rockets
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          if (!r.alive) {
+            rockets.splice(i, 1);
+            continue;
+          }
+          r.step();
+          ctx.beginPath();
+          ctx.fillStyle = "#fff";
+          ctx.globalAlpha = 0.9;
+          ctx.fillRect(r.x - 1.5, r.y - 1.5, 3, 3);
+          ctx.globalAlpha = 1;
+        }
+
+        // particles
+        for (let i = activeParticles.length - 1; i >= 0; i--) {
+          const p = activeParticles[i];
+          if (!p.alive) {
+            activeParticles.splice(i, 1);
+            continue;
+          }
+          p.life++;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.99;
+          p.vy *= 0.99;
+          p.vy += 0.02;
+          const t = 1 - p.life / p.ttl;
+          if (t <= 0) {
+            p.alive = false;
+            POOL.push(p);
+            activeParticles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = Math.max(0, t);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(0.2, p.size * t), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        if (fireworksRunning) {
+          if (Math.random() < 0.07) launchRandomFirework();
+        }
+
+        requestAnimationFrame(updateAndRender);
+      }
+      updateAndRender();
+
+      /* ======================
+   Countdown Logic
+   ====================== */
+      const timerDisplay = document.getElementById("timerDisplay");
+      const timerScreen = document.getElementById("timerScreen");
+      const birthdayReveal = document.getElementById("birthdayReveal");
+      const revealButton = document.getElementById("revealButton");
+
+      function startCountdown() {
+        timerValue = TIMER_DURATION;
+        timerDisplay.textContent = timerValue;
+
+        const tickInterval = setInterval(() => {
+          timerValue--;
+          if (timerValue < 0) timerValue = 0;
+          timerDisplay.textContent = timerValue;
+
+          if (timerValue <= 0) {
+            clearInterval(tickInterval);
+
+            // Hide timer, show birthday reveal
+            timerScreen.style.display = "none";
+            birthdayReveal.classList.add("active");
+            birthdayReveal.setAttribute("aria-hidden", "false");
+
+            // START FIREWORKS VISUALS
+            fireworksRunning = true;
+
+            // Launch initial fireworks
+            for (let i = 0; i < 6; i++) {
+              setTimeout(() => launchRandomFirework(), i * 250);
+            }
+
+            // PLAY MP3 FIREWORKS SOUND
+            fireworksAudio.volume = 0.7; // Adjust volume (0.0 to 1.0)
+            fireworksAudio.currentTime = 0; // Start from beginning
+            fireworksAudio.play().catch((err) => {
+              console.warn("Audio play failed:", err);
+              // Fallback: try playing on user interaction
+            });
+          }
+        }, 1000);
+      }
+
+      window.addEventListener("load", () => {
+        setTimeout(startCountdown, 450);
+      });
+
+      /* ======================
+   Reveal button -> show cards
+   ====================== */
+      const cardContainer = document.getElementById("cardContainer");
+
+      revealButton.addEventListener("click", (e) => {
+        // User interaction - ensure audio can play
+        if (fireworksAudio.paused) {
+          fireworksAudio
+            .play()
+            .catch((err) => console.warn("Audio play failed:", err));
+        }
+
+        birthdayReveal.classList.remove("active");
+        birthdayReveal.setAttribute("aria-hidden", "true");
+        cardContainer.classList.add("active");
+        cardContainer.setAttribute("aria-hidden", "false");
+        isCardVisible = true;
+
+        // STOP the fireworks sound
+        setTimeout(() => {
+          fireworksAudio.pause();
+          fireworksAudio.currentTime = 0;
+        }, 2000); // Fade out after 2 seconds
+
+        // Continue fireworks visually (no sound in card view)
+        // fireworksRunning stays true for visual effect
+      });
+
+      /* ======================
+   Draggable Papers with BOUNDARY CHECKING
+   ====================== */
+      const papers = Array.from(document.querySelectorAll(".paper"));
+      let highestZ = 100;
+
+      class DraggablePaper {
+        constructor(element) {
+          this.element = element;
+          this.x = 0;
+          this.y = 0;
+          this.targetX = 0;
+          this.targetY = 0;
+          this.rotation = Math.random() * 6 - 3;
+          this.isDragging = false;
+          this.startX = 0;
+          this.startY = 0;
+          this.velocityX = 0;
+          this.velocityY = 0;
+          this.lastX = 0;
+          this.lastY = 0;
+          this.lastTime = 0;
+
+          this.element.style.transform = `translate3d(0px, 0px, 0px) rotateZ(${this.rotation}deg)`;
+          this.setupEvents();
+          this.animate();
+        }
+
+        // Get element dimensions
+        getBounds() {
+          const rect = this.element.getBoundingClientRect();
+          return {
+            width: rect.width,
+            height: rect.height,
+          };
+        }
+
+        // Clamp position to screen boundaries
+        clampToScreen(x, y) {
+          const bounds = this.getBounds();
+          const margin = 20; // Keep some margin from edges
+
+          const minX = -bounds.width + margin;
+          const maxX = window.innerWidth - margin;
+          const minY = -bounds.height + margin;
+          const maxY = window.innerHeight - margin;
+
+          return {
+            x: Math.max(minX, Math.min(maxX, x)),
+            y: Math.max(minY, Math.min(maxY, y)),
+          };
+        }
+
+        setupEvents() {
+          this.element.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            this.element.setPointerCapture(e.pointerId);
+            this.isDragging = true;
+            this.startX = e.clientX - this.x;
+            this.startY = e.clientY - this.y;
+            this.lastX = e.clientX;
+            this.lastY = e.clientY;
+            this.lastTime = Date.now();
+            this.velocityX = 0;
+            this.velocityY = 0;
+            this.element.style.cursor = "grabbing";
+            this.element.style.zIndex = ++highestZ;
+            this.element.style.transition = "none";
+          });
+
+          this.element.addEventListener("pointermove", (e) => {
+            if (!this.isDragging) return;
+
+            const now = Date.now();
+            const dt = Math.max(1, now - this.lastTime);
+
+            // Calculate new position
+            let newX = e.clientX - this.startX;
+            let newY = e.clientY - this.startY;
+
+            // Apply boundary checking
+            const clamped = this.clampToScreen(newX, newY);
+            this.targetX = clamped.x;
+            this.targetY = clamped.y;
+
+            // Calculate velocity for momentum
+            this.velocityX = ((e.clientX - this.lastX) / dt) * 16;
+            this.velocityY = ((e.clientY - this.lastY) / dt) * 16;
+
+            this.lastX = e.clientX;
+            this.lastY = e.clientY;
+            this.lastTime = now;
+          });
+
+          this.element.addEventListener("pointerup", (e) => {
+            this.isDragging = false;
+            this.element.releasePointerCapture(e.pointerId);
+            this.element.style.cursor = "grab";
+
+            // Apply momentum with boundary checking
+            this.applyMomentum();
+          });
+
+          this.element.addEventListener("pointercancel", (e) => {
+            this.isDragging = false;
+            this.element.style.cursor = "grab";
+          });
+        }
+
+        applyMomentum() {
+          const momentum = () => {
+            if (
+              Math.abs(this.velocityX) > 0.1 ||
+              Math.abs(this.velocityY) > 0.1
+            ) {
+              this.velocityX *= 0.95;
+              this.velocityY *= 0.95;
+
+              // Calculate new position with momentum
+              let newX = this.targetX + this.velocityX;
+              let newY = this.targetY + this.velocityY;
+
+              // Apply boundary checking to momentum
+              const clamped = this.clampToScreen(newX, newY);
+              this.targetX = clamped.x;
+              this.targetY = clamped.y;
+
+              // Stop momentum if hitting boundary
+              if (clamped.x !== newX) this.velocityX = 0;
+              if (clamped.y !== newY) this.velocityY = 0;
+
+              requestAnimationFrame(momentum);
+            }
+          };
+          requestAnimationFrame(momentum);
+        }
+
+        animate() {
+          // Smooth interpolation
+          const lerp = (start, end, factor) => start + (end - start) * factor;
+
+          if (this.isDragging) {
+            this.x = this.targetX;
+            this.y = this.targetY;
+          } else {
+            this.x = lerp(this.x, this.targetX, 0.15);
+            this.y = lerp(this.y, this.targetY, 0.15);
+          }
+
+          this.element.style.transform = `translate3d(${this.x}px, ${this.y}px, 0px) rotateZ(${this.rotation}deg)`;
+
+          requestAnimationFrame(() => this.animate());
+        }
+      }
+
+      // Initialize draggable papers
+      papers.forEach((paper) => {
+        new DraggablePaper(paper);
+      });
+
+      /* ======================
+   Keyboard accessibility
+   ====================== */
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          // Handle escape key if needed
+        }
+      });
+
+      // Handle audio autoplay restrictions
+      document.addEventListener(
+        "click",
+        function enableAudio() {
+          if (fireworksAudio.paused && fireworksRunning) {
+            fireworksAudio
+              .play()
+              .catch((err) => console.warn("Audio play failed:", err));
+          }
+        },
+        { once: true }
+      );
+    </script>
+  </body>
+</html>
